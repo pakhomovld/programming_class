@@ -64,6 +64,48 @@ func print_value(value any) {
 	}
 }
 
+func take_1_element(stack []any) (any, []any) {
+	if len(stack) < 1 {
+		fmt.Println("Less than 1 element on stack")
+		os.Exit(1)
+	}
+	return stack[len(stack)-1], stack[:len(stack)-1]
+}
+
+func take_1_int(stack []any) (int, []any) {
+	a, stack := take_1_element(stack)
+	aInt, ok := a.(int)
+	if !ok {
+		fmt.Print("Error: expected int, got ")
+		print_value(a)
+		fmt.Printf(" (type: %T)\n", a)
+		os.Exit(1)
+	}
+	return aInt, stack
+}
+
+func take_1_non_empty_list(stack []any) (*Node, []any) {
+	a, stack := take_1_element(stack)
+	aNode, ok := a.(*Node)
+
+	if !ok {
+		fmt.Print("Error: expected *Node, got ")
+		print_value(a)
+		fmt.Printf(" (type: %T)\n", a)
+		os.Exit(1)
+	}
+	if aNode == nil {
+		fmt.Println("Error: list is empty")
+		os.Exit(1)
+	}
+	return aNode, stack
+	// Проверяем тип
+
+	// Проверяем, что список не пуст
+
+	// Возвращаем список и оставшийся стек
+}
+
 func take_2_elements(stack []any) (any, any, []any) {
 	if len(stack) < 2 {
 		fmt.Println("Less than 2 elements on stack")
@@ -72,12 +114,23 @@ func take_2_elements(stack []any) (any, any, []any) {
 	return stack[len(stack)-2], stack[len(stack)-1], stack[:len(stack)-2]
 }
 
-func take_1_element(stack []any) (any, []any) {
-	if len(stack) < 1 {
-		fmt.Println("Less than 1 element on stack")
+func take_2_ints(stack []any) (int, int, []any) {
+	a, b, stack := take_2_elements(stack)
+	aInt, ok := a.(int)
+	if !ok {
+		fmt.Print("Error: expected int, got ")
+		print_value(a)
+		fmt.Printf(" (type: %T)\n", a)
 		os.Exit(1)
 	}
-	return stack[len(stack)-1], stack[:len(stack)-1]
+	bInt, ok := b.(int)
+	if !ok {
+		fmt.Print("Error: expected int, got ")
+		print_value(b)
+		fmt.Printf(" (type: %T)\n", b)
+		os.Exit(1)
+	}
+	return aInt, bInt, stack
 }
 
 func take_3_elements(stack []any) (any, any, any, []any) {
@@ -88,72 +141,30 @@ func take_3_elements(stack []any) (any, any, any, []any) {
 	return stack[len(stack)-3], stack[len(stack)-2], stack[len(stack)-1], stack[:len(stack)-3]
 }
 
+func concat_recursion(a *Node, b *Node) *Node {
+	if a == nil {
+		return b
+	}
+
+	return &Node{
+		Val:  a.Val,
+		Next: concat_recursion(a.Next, b),
+	}
+}
+
+// func empty_list (a *Node) bool {
+
+// }
+
 func evalPNR(head *Node) []any {
 	var stack []any
-	var a any
-	var b any
-	var c any
+	var a, b, c any
 	var d *Node
-	var res any
+	var aInt, bInt int
 
 	step := 1
-	for curr := head; curr != nil; curr = curr.Next {
-		switch v := curr.Val.(type) {
-		case int:
-			stack = append(stack, v)
-		case *Node:
-			stack = append(stack, v)
-		case string:
-			switch v {
-			case "+":
-				a, b, stack = take_2_elements(stack)
-				res = a.(int) + b.(int)
-				stack = append(stack, res)
-			case "-":
-				a, b, stack = take_2_elements(stack)
-				res = a.(int) - b.(int)
-				stack = append(stack, res)
-			case "*":
-				a, b, stack = take_2_elements(stack)
-				res = a.(int) * b.(int)
-				stack = append(stack, res)
-			case "/":
-				a, b, stack = take_2_elements(stack)
-				if b == 0 {
-					fmt.Println("Нельзя делить на 0")
-					os.Exit(1)
-				}
-				res = a.(int) / b.(int)
-				stack = append(stack, res)
-			case "neg":
-				a, stack = take_1_element(stack)
-				res = -a.(int)
-				stack = append(stack, res)
-			case "swap":
-				a, b, stack = take_2_elements(stack)
-				stack = append(stack, b, a)
-			case "first":
-				a, stack = take_1_element(stack)
-				stack = append(stack, a.(*Node).Val)
-			case "rest":
-				a, stack = take_1_element(stack)
-				stack = append(stack, a.(*Node).Next)
-			case "dup":
-				a, stack = take_1_element(stack)
-				stack = append(stack, a)
-				stack = append(stack, a)
-			case "rot":
-				a, b, c, stack = take_3_elements(stack)
-				stack = append(stack, b, c, a)
-			case "cons":
-				a, b, stack = take_2_elements(stack)
-				d = &Node{
-					Val:  b,
-					Next: a.(*Node),
-				}
-				stack = append(stack, d)
-			}
-		}
+
+	for curr := head; curr != nil; {
 
 		fmt.Printf("step %d (element: ", step)
 		print_value(curr.Val)
@@ -174,6 +185,109 @@ func evalPNR(head *Node) []any {
 		}
 		println()
 		step++
+
+		switch v := curr.Val.(type) {
+		case int:
+			stack = append(stack, v)
+			curr = curr.Next
+		case *Node:
+			stack = append(stack, v)
+			curr = curr.Next
+		case string:
+			switch v {
+			case "+":
+				aInt, bInt, stack = take_2_ints(stack)
+				stack = append(stack, aInt+bInt)
+				curr = curr.Next
+				fmt.Println(aInt, bInt, stack)
+			case "-":
+				aInt, bInt, stack = take_2_ints(stack)
+				stack = append(stack, aInt-bInt)
+				curr = curr.Next
+			case "*":
+				aInt, bInt, stack = take_2_ints(stack)
+				stack = append(stack, aInt*bInt)
+				curr = curr.Next
+			case "/":
+				aInt, bInt, stack = take_2_ints(stack)
+				if bInt == 0 {
+					fmt.Println("Error: can't divide by zero")
+					os.Exit(1)
+				}
+				stack = append(stack, aInt/bInt)
+				curr = curr.Next
+			case "neg":
+				aInt, stack = take_1_int(stack)
+				stack = append(stack, -aInt)
+				curr = curr.Next
+			case "swap":
+				a, b, stack = take_2_elements(stack)
+				stack = append(stack, b, a)
+				curr = curr.Next
+			case "first":
+				d, stack = take_1_non_empty_list(stack)
+				stack = append(stack, d.Val)
+				curr = curr.Next
+			case "rest":
+				d, stack = take_1_non_empty_list(stack)
+				stack = append(stack, d.Next)
+				curr = curr.Next
+			case "dup":
+				a, stack = take_1_element(stack)
+				stack = append(stack, a)
+				stack = append(stack, a)
+				curr = curr.Next
+			case "rot":
+				a, b, c, stack = take_3_elements(stack)
+				stack = append(stack, b, c, a)
+				curr = curr.Next
+			case "cons":
+				a, b, stack = take_2_elements(stack)
+				list, ok := b.(*Node)
+				if !ok {
+					fmt.Println("Error: second argument needs to be list")
+					os.Exit(1)
+				}
+				d = &Node{
+					Val:  a,
+					Next: list,
+				}
+				stack = append(stack, d)
+				curr = curr.Next
+			case "true", "false":
+				stack = append(stack, v)
+				curr = curr.Next
+			case "if":
+				a, b, c, stack = take_3_elements(stack)
+				curr = curr.Next
+				fmt.Println(a, b, c)
+				if a == "true" {
+					curr = concat_recursion(b.(*Node), curr)
+				}
+
+				if a == "false" {
+					curr = concat_recursion(c.(*Node), curr)
+				}
+			case "empty":
+				a, stack = take_1_element(stack)
+				list, ok := a.(*Node)
+				if !ok {
+					fmt.Print("Error: expected *Node, got ")
+					print_value(a)
+					fmt.Printf(" (type: %T)\n", a)
+					os.Exit(1)
+				}
+				if list == nil {
+					stack = append(stack, "true")
+				} else {
+					stack = append(stack, "false")
+				}
+				curr = curr.Next
+			default:
+				fmt.Printf("Error: unknown command %q\n", v)
+				os.Exit(1)
+			}
+		}
 
 	}
 	return stack
@@ -306,9 +420,50 @@ func main() {
 // подсказка: для этого нужен стэк
 // split надо модифицировать так, чтобы квадратные скобки воспринимал как пробелы, но при этом добавлял в результирующий массив
 
-// HW 4: отладить операцию cons
+// HW 4: отладить операцию cons - done
 // на этом же языке программы:
-// 1. есть список [1 2 3 4] нужно преобразовать его в [1 3 4] (удалить второй элемент)
-// 2. тоже самое, только переставить первые два элемента местами [1 2 3 4] -> [2 1 3 4]
+// 1. есть список [1 2 3 4] нужно преобразовать его в [1 3 4] (удалить второй элемент) - [1 2 3 4] dup rest rest swap first swap cons
+// 2. тоже самое, только переставить первые два элемента местами [1 2 3 4] -> [2 1 3 4] - [1 2 3 4] dup rest first swap dup first swap rest rest cons cons
 // добавить на Go, реакцию остановки, при пустом списке(напр. first/rest нельзя использовать если список пустой)
 // проверки если арифметические операции применяются не к числам, писать ошибку - программа не должна падать от ошибки Go, она должна падать под моим контролем()
+
+// true [1 2 +] [3 4 *] if
+//
+// RL wrap поставить через brew
+
+// разобраться с
+// $ go run main.go
+// Enter expression: [1] empty [false] [rest empty] if
+// [1] empty [false] [rest empty] if
+// step 1 (element: [1])
+//   stack:    empty
+//   remainder: empty [false] [rest empty] if
+// step 2 (element: empty)
+//   stack:    [1]
+//   remainder: [false] [rest empty] if
+// &{1 <nil>}
+// &{1 <nil>}
+// step 3 (element: [false])
+//   stack:    false
+//   remainder: [rest empty] if
+// step 4 (element: [rest empty])
+//   stack:    false [false]
+//   remainder: if
+// step 5 (element: if)
+//   stack:    false [false] [rest empty]
+//   remainder: empty
+
+// false &{false <nil>} &{rest 0xee25f36060}
+// step 6 (element: rest)
+//   stack:    empty
+//   remainder: empty
+// Less than 1 element on stack
+// exit status 1
+
+// HW сделать создание новых функций
+// [sq dup *] define -> сохраняется в словарь
+// 3 sq
+// если получится
+// закодировать функцию которая считает длину списка(define) - функция разложится на мелкие операции(как выполняется рекурсия в реальном времени)
+
+// лимит на этом языке - закодировать quick_sort

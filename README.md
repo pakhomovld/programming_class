@@ -19,7 +19,7 @@ you want to use:
 ```sh
 python3 sorting/python/selection_sort.py
 go run ./sorting/go/selection_sort
-go run ./joy
+printf '%s\n' '3 2 + 4 *' | go run ./joy
 ```
 
 ## Structure
@@ -114,14 +114,40 @@ build/            # Local compiled output (ignored by Git)
 
 ### Joy
 
-[joy/main.go](joy/main.go) is a small stack-based evaluator for expressions in
-reverse Polish notation. It stores the program as a linked list and supports
-integer arithmetic (`+`, `-`, `*`, `/`), negation (`neg`), and swapping the top
-two stack values (`swap`). For example, `3 2 + 4 *` leaves `20` on the stack.
+The [Joy evaluator](joy/main.go) reads one line of reverse Polish notation
+and stores the program as a linked list. From the repository root, run
+`go run ./joy`, enter an expression, and press Enter. Before executing each
+item, Joy prints the item, the current stack (top on the right), and the rest
+of the program. The last line of a successful run shows the final stack.
 
-The current demo uses a hardcoded `[]any` expression and prints the program and
-its resulting stack. Keyboard input and step-by-step evaluation are still lesson
-tasks.
+Integers, the booleans `true` and `false`, and lists go onto the stack as
+values. Square brackets group a list, which can contain other lists.
+`[3 2 +] first` leaves `3` because the items inside the brackets remain
+unevaluated.
+
+| Operation | Example input | Final stack |
+| --- | --- | --- |
+| Integer arithmetic (`+`, `-`, `*`, `/`) | `3 2 + 4 *` | `20` |
+| Change sign | `5 neg` | `-5` |
+| Duplicate the top value | `2 dup` | `2 2` |
+| Swap the top two values | `1 2 swap` | `2 1` |
+| Rotate the top three values | `1 2 3 rot` | `2 3 1` |
+| Take the first item | `[[1 2] 3] first` | `[1 2]` |
+| Take the rest of a list | `[1 2 3] rest` | `[2 3]` |
+| Prepend a value to a list | `1 [2 3] cons` | `[1 2 3]` |
+| Test whether a list is empty | `[] empty [1] empty` | `true false` |
+| Choose a branch | `true [1 2 +] [3 4 *] if 2 *` | `6` |
+
+`if` consumes a condition and two lists. It executes the first list for `true`
+or the second for `false`, using the remaining stack, then resumes the program.
+For example, `[3 5] dup empty [] [rest] if` leaves `[5]`. The `dup` keeps
+the original list on the stack for `rest` while `empty` consumes the copy.
+
+Joy reports unbalanced brackets, unknown commands, stack underflow, division
+by zero, and type errors in arithmetic and list operations. `first` and `rest`
+also report an error on `[]`. If the condition is non-boolean, `if` consumes
+all three operands and skips both branches. Selecting a branch that is not a
+list causes a Go panic.
 
 ## Run an example
 
@@ -146,7 +172,8 @@ go run ./game_of_life
 
 Game of Life prints 60 generations of a glider on a 15×15 board, with a 200 ms
 delay between generations. It finishes after about 12 seconds; use `Ctrl+C` to
-stop early. Initial states and sample inputs are defined in each `main()`.
+stop early. To change the starting pattern, edit `main` in
+[game_of_life/main.go](game_of_life/main.go).
 
 Build all Go examples and run static checks without producing binaries in the
 source directories:
